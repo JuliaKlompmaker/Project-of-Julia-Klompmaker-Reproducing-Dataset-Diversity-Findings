@@ -1,0 +1,15 @@
+loguru
+python-dotenv
+tqdm
+typer
+numpy
+pandas
+scipy
+scikit-learn
+scikit-image
+torch
+torchvision
+vendi_score
+radt
+seaborn
+matplotlib

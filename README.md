@@ -1,39 +1,170 @@
-# Project-of-Julia-Klompmaker-Reproducing-Dataset-Diversity-Findings
-## Purpose
-This notebook documents the exploratory analyses that informed the adaptation of the Dataset Diversity Evaluation framework to the Harvard-GF ophthalmology dataset.
+# Reproducing Dataset Diversity Findings on Harvard-GF
 
-The overall goal of the project is to investigate whether previously reported relationships between dataset diversity metrics and downstream classification performance can be reproduced on a different medical imaging dataset.
+This repository tests whether the relationships between dataset diversity
+metrics and downstream classification performance reported by Sourget et al.
+[1] generalise to a different medical imaging dataset, Harvard-GF [2]
+(OCT retinal nerve fiber layer thickness maps, glaucoma classification).
 
-## Reproducing previous work
-This project reproduces the methodology of Sourget et al. on the Harvard-GF dataset.
+Six training scenarios are built from the training split (*All*, *Female*,
+*Male*, *Asian*, *Black*, *White*). For each scenario, image- and
+metadata-based diversity metrics are computed and a ResNet-50 classifier is
+trained. The scenario ranking of each metric is then compared with the ranking
+by test AUC using Spearman's rank correlation. Harvard-GF has no text modality,
+so the two text metrics (RougeL, semantic diversity) are returned as NaN.
 
-The original work evaluated the relationship between:
+This work was done as a research project at the IT University of Copenhagen.
 
-    image diversity metrics,
-    metadata diversity metrics,
-    downstream classification performance.
 
-The original experiments were conducted on MorphoMNIST and PadChest. Here the same framework is applied to Harvard-GF.
+## Credit to the original work
 
-## My contributions
-The following work was carried out as part of this project:
+The diversity metric implementations, the dataset/metric/training structure and
+the ranking-based evaluation approach come from the code released with:
 
-* Exploration and analysis of the Harvard-GF dataset.
-* Investigation of RNFLT value distributions and dataset-specific characteristics.
-* Analysis of the meaning of special values (-2, -1 and 0).
-* Investigation of different normalisation strategies.
-* Development of Harvard-GF preprocessing code.
-* Creation of a Harvard-GF PyTorch dataset compatible with the original framework.
-* Integration of Harvard-GF into the diversity metric pipeline.
-* Adaptation of the training and prediction pipelines.
-* Evaluation of diversity metrics and downstream classification performance.
-* Analysis of the relationship between diversity metrics and AUC.
+> [1] Sourget, T., Claßen, N., Xu, J.J., van der Goot, R., Cheplygina, V.:
+> Dataset diversity metrics and impact on classification models.
+> arXiv:2603.15276 (2026).
+> Code: https://github.com/TheoSourget/dataset_diversity_evaluation
+> (base commit `78c2894`, MIT licence)
 
-## Original implementation
-The following components originate from the implementation released by Sourget et al.:
+Adapted files carry an "Adapted from" header, and the original licence text is
+in `THIRD_PARTY_NOTICES.md`.
 
-* Diversity metric implementations (Inception Score, FID, Vendi Score variants, metadata similarity).
-* Original MorphoMNIST and PadChest processing pipelines.
-* Original model training framework.
-* Original evaluation methodology and ranking-based comparison approach.
-* The code was adapted where necessary to support Harvard-GF.
+**Adapted from [1]** (changed to work with Harvard-GF):
+- metric implementations: Inception Score, FID, Vendi Score (pixel, HOG,
+  Inception), metadata similarity (`src/metrics/compute_metrics.py`)
+- configuration, downsampling and bootstrap utilities
+  (`src/config.py`, `src/data/utils.py`)
+- training and prediction scripts (`src/modeling/`)
+
+**New in this project:**
+- Harvard-GF label and metadata extraction (`src/data/dataset.py`)
+- Harvard-GF PyTorch dataset and scenarios (`src/data/harvardgf_pytorch.py`)
+- exploration of the RNFLT values, including the special values -2, -1 and 0
+- five normalisation strategies (`raw`, `fixed`, `clip350`, `disc_zero`,
+  `minmax`) and the normalisation experiment
+- race-based scenarios replacing the scanner-based ones of the original study
+- analysis of diversity rankings against AUC
+
+The MorphoMNIST and PadChest code is not included. For the MorphoMNIST
+validation run, see `validation/README.md`.
+
+## Repository structure
+
+```
+├── data/              <- not tracked (see "Data")
+│   ├── raw/dataset/   <- Harvard-GF (Training/, Validation/, Test/)
+│   ├── interim/       <- metric results (CSV)
+│   └── processed/     <- label and metadata CSVs
+├── notebooks/         <- exploration and normalisation experiments
+├── jobs/              <- SLURM job scripts used on the ITU HPC cluster
+├── src/
+│   ├── config.py
+│   ├── data/          <- dataset.py, harvardgf_pytorch.py, utils.py
+│   ├── metrics/       <- compute_metrics.py
+│   └── modeling/      <- train_harvard.py, predict_harvard.py
+├── requirements.txt
+├── LICENSE
+└── THIRD_PARTY_NOTICES.md
+```
+
+## Setup
+
+```bash
+git clone https://github.com/JuliaKlompmaker/Project-of-Julia-Klompmaker-Reproducing-Dataset-Diversity-Findings
+cd Project-of-Julia-Klompmaker-Reproducing-Dataset-Diversity-Findings
+conda create -n hgf-diversity python=3.11 -y
+conda activate hgf-diversity
+python -m pip install -r requirements.txt
+```
+
+For a GPU, install the PyTorch build that matches your CUDA version first, see
+https://pytorch.org/get-started/locally/, and then run the last command. The
+metrics are very slow on CPU, and the experiments in the report were run on a
+GPU node of the ITU HPC cluster.
+
+Tested with Python 3.11.
+
+## Data
+
+Download Harvard-GF from
+https://huggingface.co/datasets/harvardairobotics/Harvard-GF. The dataset is
+distributed under the CC BY-NC-ND 4.0 licence for non-commercial research, so
+it is not included in this repository.
+
+Place the three splits in this layout:
+
+```
+data/raw/dataset/Training/    (2,100 .npz files)
+data/raw/dataset/Validation/  (300 .npz files)
+data/raw/dataset/Test/        (900 .npz files)
+```
+
+Only the 2D RNFLT maps and the demographic metadata are used.
+
+## Running the experiments
+
+Run all commands from the repository root, in this order.
+
+**1. Labels and metadata** (writes `data/processed/harvardgf/*_labels.csv`):
+
+```bash
+python -m src.data.dataset
+```
+
+**2. Diversity metrics** for one normalisation variant
+(writes `data/interim/diversity_metrics_harvardgf_<norm>.csv`):
+
+```bash
+python -m src.metrics.compute_metrics --norm fixed
+```
+
+`--norm` is one of `raw`, `fixed` (default, used in the report), `clip350`,
+`disc_zero`, `minmax`. Run the variants one after another, not at the same
+time, because they share the FID reference statistics file. This step takes
+hours; the SLURM script is in `jobs/`.
+
+**3. Classifiers** (five-fold cross-validation per scenario):
+
+```bash
+TODO: exact training command, e.g.
+python -m src.modeling.train_harvard --epochs 100 --lr 0.0001
+```
+
+**4. Test-set predictions and AUC:**
+
+```bash
+python -m src.modeling.predict_harvard
+```
+
+**5. Rank correlations between diversity metrics and AUC:**
+
+```bash
+python -m src.plots_harvardgf
+```
+
+Random seed 1907 is fixed in the metric script, as in the original code.
+
+## Notes on the data
+
+- The RNFLT maps contain special values: -2 (optic disc), -1 (optic rim) and
+  0. The meaning of -2 and -1 was confirmed by the dataset authors by email.
+  The meaning of 0 is undocumented. See
+  `notebooks/rnflt_exploration.ipynb` and the report (Methods and Limitations).
+- Race is coded 0 (Asian), 1 (Black), 2 (White), as in the dataset
+  documentation. Unknown values of ethnicity, language and marital status are
+  coded -1. MD and TDS are not used as metadata.
+
+## Licence
+
+The code in this repository is released under the MIT licence (see `LICENSE`).
+Code adapted from Sourget et al. is also MIT-licensed, see
+`THIRD_PARTY_NOTICES.md`. The Harvard-GF data is not part of this repository
+and has its own licence (CC BY-NC-ND 4.0).
+
+## References
+
+[1] Sourget, T., Claßen, N., Xu, J.J., van der Goot, R., Cheplygina, V.:
+Dataset diversity metrics and impact on classification models.
+arXiv:2603.15276 (2026).
+
+[2] Harvard-GF dataset: https://huggingface.co/datasets/harvardairobotics/Harvard-GF
