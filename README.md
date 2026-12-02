@@ -56,7 +56,7 @@ validation run, see `validation/README.md`.
 │   ├── interim/       <- metric results (CSV)
 │   └── processed/     <- label and metadata CSVs
 ├── notebooks/         <- exploration and normalisation experiments
-├── jobs/              <- SLURM job scripts used on the ITU HPC cluster
+├── reportLogs/        <- logs of weekly meetings and notes
 ├── src/
 │   ├── config.py
 │   ├── data/          <- dataset.py, harvardgf_pytorch.py, utils.py
@@ -126,8 +126,10 @@ hours; the SLURM script is in `jobs/`.
 **3. Classifiers** (five-fold cross-validation per scenario):
 
 ```bash
-TODO: exact training command, e.g.
-python -m src.modeling.train_harvard --epochs 100 --lr 0.0001
+for config in All Female Male Asian Black White; do
+    python -u -m src.modeling.train_harvard \
+        --dataset-config $config --epochs 100 --patience 5 --batch-size 32 --lr 1e-4
+done
 ```
 
 **4. Test-set predictions and AUC:**
