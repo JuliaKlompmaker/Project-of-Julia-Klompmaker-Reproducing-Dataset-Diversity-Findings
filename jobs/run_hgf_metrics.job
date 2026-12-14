@@ -13,8 +13,7 @@ module load Anaconda3
 eval "$(conda shell.bash hook)"
 conda activate hgf-diversity
 
-cd "$(dirname "$(dirname "$(realpath "$0")")")"
-
+cd "$SLURM_SUBMIT_DIR"
 
 NORM=${1:-fixed}
 
@@ -22,6 +21,7 @@ echo "Commit: $(git rev-parse HEAD)"
 echo "Normalisation: $NORM"
 
 mkdir -p logs
+mkdir -p results reports/figures
 conda env export > "logs/env_${SLURM_JOB_ID}.yml"
 
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True

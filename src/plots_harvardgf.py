@@ -11,7 +11,7 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 from scipy import stats
 
-from src.config import FIGURES_DIR, RESULTS_DIR
+from src.config import FIGURES_DIR, INTERIM_DATA_DIR, PROCESSED_DATA_DIR
 
 
 def harvardgf_metrics_ranking_correlation_matrix(
@@ -29,6 +29,7 @@ def harvardgf_metrics_ranking_correlation_matrix(
         5. Computes Spearman correlations between rankings.
         6. Visualises the ranking correlation matrix.
     """
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     metric_name_to_table = {
         "inception_score": "IS",
@@ -202,7 +203,8 @@ def harvardgf_metrics_ranking_correlation_matrix(
 
 if __name__ == "__main__":
 
+
     harvardgf_metrics_ranking_correlation_matrix(
-        RESULTS_DIR / "diversity_metrics_harvardgf_fixed.csv",
-        RESULTS_DIR / "harvardgf_aucs.csv",
+        INTERIM_DATA_DIR / "diversity_metrics_harvardgf_fixed.csv",
+        PROCESSED_DATA_DIR / "harvardgf_aucs.csv",
     )
