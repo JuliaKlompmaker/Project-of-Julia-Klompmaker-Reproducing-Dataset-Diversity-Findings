@@ -1,0 +1,31 @@
+#!/bin/bash
+#SBATCH --job-name=hgf_metrics
+#SBATCH --output=hgf.%j.out
+#SBATCH --cpus-per-task=4
+#SBATCH --gres=gpu
+#SBATCH --mem=32G
+#SBATCH --time=08:00:00
+#SBATCH --partition=scavenge
+
+set -e
+
+module load Anaconda3
+eval "$(conda shell.bash hook)"
+conda activate hgf-diversity
+
+cd "$(dirname "$(dirname "$(realpath "$0")")")"
+
+
+NORM=${1:-fixed}
+
+echo "Commit: $(git rev-parse HEAD)"
+echo "Normalisation: $NORM"
+
+mkdir -p logs
+conda env export > "logs/env_${SLURM_JOB_ID}.yml"
+
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+python -c "import torch, sys; print('CUDA:', torch.cuda.is_available()); sys.exit(0 if torch.cuda.is_available() else 1)"
+
+python -u -m src.metrics.compute_metrics --norm "$NORM"

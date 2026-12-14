@@ -45,8 +45,7 @@ in `THIRD_PARTY_NOTICES.md`.
 - race-based scenarios replacing the scanner-based ones of the original study
 - analysis of diversity rankings against AUC
 
-The MorphoMNIST and PadChest code is not included. For the MorphoMNIST
-validation run, see `validation/README.md`.
+The MorphoMNIST and PadChest code is not included.
 
 ## Repository structure
 
@@ -55,6 +54,7 @@ validation run, see `validation/README.md`.
 │   ├── raw/dataset/   <- Harvard-GF (Training/, Validation/, Test/)
 │   ├── interim/       <- metric results (CSV)
 │   └── processed/     <- label and metadata CSVs
+├── jobs/               <- SLURM scripts for HPC execution
 ├── notebooks/         <- exploration and normalisation experiments
 ├── reportLogs/        <- logs of weekly meetings and notes
 ├── src/
@@ -83,6 +83,45 @@ metrics are very slow on CPU, and the experiments in the report were run on a
 GPU node of the ITU HPC cluster.
 
 Tested with Python 3.11.
+
+### Running on the ITU HPC cluster
+
+On the ITU HPC cluster, Anaconda must first be loaded:
+
+```bash
+module load Anaconda3
+eval "$(conda shell.bash hook)"
+```
+
+For the first-time setup, create the environment:
+
+```bash
+conda create -n hgf-diversity python=3.11 -y
+conda activate hgf-diversity
+```
+
+Then install the dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+But if youre running on ITU HPC you might need to install CUDA 12.6 instead of the CUDA 13 installed in the requirements.txt. This should be done after installing the requirements:
+
+```bash
+python -m pip install torch torchvision \
+    --index-url https://download.pytorch.org/whl/cu126
+```
+
+
+For subsequent sessions, only run:
+```bash
+module load Anaconda3
+eval "$(conda shell.bash hook)"
+conda activate hgf-diversity
+```
+
+Long-running experiments should be submitted as SLURM jobs rather than executed directly on the login node.
 
 ## Data
 
@@ -122,6 +161,9 @@ python -m src.metrics.compute_metrics --norm fixed
 `disc_zero`, `minmax`. Run the variants one after another, not at the same
 time, because they share the FID reference statistics file. This step takes
 hours; the SLURM script is in `jobs/`.
+
+The resulting metrics are saved in:
+data/interim/diversity_metrics_harvardgf_fixed.csv
 
 **3. Classifiers** (five-fold cross-validation per scenario):
 
