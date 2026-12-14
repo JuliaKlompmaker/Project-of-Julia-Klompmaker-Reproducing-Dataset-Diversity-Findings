@@ -54,11 +54,12 @@ The MorphoMNIST and PadChest code is not included.
 │   ├── raw/dataset/   <- Harvard-GF (Training/, Validation/, Test/)
 │   ├── interim/       <- metric results (CSV)
 │   └── processed/     <- label and metadata CSVs
-├── jobs/               <- SLURM scripts for HPC execution
+├── jobs/              <- SLURM scripts for HPC execution
 ├── notebooks/         <- exploration and normalisation experiments
 ├── reportLogs/        <- logs of weekly meetings and notes
 ├── src/
 │   ├── config.py
+│   ├── plots_harvardgf.py  <- rank correlations and figures
 │   ├── data/          <- dataset.py, harvardgf_pytorch.py, utils.py
 │   ├── metrics/       <- compute_metrics.py
 │   └── modeling/      <- train_harvard.py, predict_harvard.py
@@ -162,6 +163,14 @@ python -m src.metrics.compute_metrics --norm fixed
 time, because they share the FID reference statistics file. This step takes
 hours; the SLURM script is in `jobs/`.
 
+On the ITU HPC cluster, submit it from the repository root:
+
+```bash
+sbatch jobs/run_hgf_metrics.job fixed
+```
+
+The log records the git commit, and the conda environment is exported to `logs/env_<jobid>.yml`.
+
 The resulting metrics are saved in:
 data/interim/diversity_metrics_harvardgf_fixed.csv
 
@@ -185,6 +194,8 @@ python -m src.modeling.predict_harvard
 ```bash
 python -m src.plots_harvardgf
 ```
+
+This reads `data/interim/diversity_metrics_harvardgf_fixed.csv` and `data/processed/harvardgf_aucs.csv`, prints the Spearman correlations with AUC, and writes the figures to `reports/figures/`. It only uses the `fixed` normalisation.
 
 Random seed 1907 is fixed in the metric script, as in the original code.
 

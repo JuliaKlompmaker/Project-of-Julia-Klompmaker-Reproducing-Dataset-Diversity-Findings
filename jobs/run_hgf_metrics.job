@@ -21,7 +21,7 @@ echo "Commit: $(git rev-parse HEAD)"
 echo "Normalisation: $NORM"
 
 mkdir -p logs
-mkdir -p results reports/figures
+
 conda env export > "logs/env_${SLURM_JOB_ID}.yml"
 
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
