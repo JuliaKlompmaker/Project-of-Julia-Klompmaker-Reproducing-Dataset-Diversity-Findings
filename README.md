@@ -5,8 +5,8 @@ metrics and downstream classification performance reported by Sourget et al.
 [1] generalise to a different medical imaging dataset, Harvard-GF [2]
 (OCT retinal nerve fiber layer thickness maps, glaucoma classification).
 
-Six training scenarios are built from the training split (*All*, *Female*,
-*Male*, *Asian*, *Black*, *White*). For each scenario, image- and
+Six training scenarios are built from the training split (_All_, _Female_,
+_Male_, _Asian_, _Black_, _White_). For each scenario, image- and
 metadata-based diversity metrics are computed and a ResNet-50 classifier is
 trained. The scenario ranking of each metric is then compared with the ranking
 by test AUC using Spearman's rank correlation. Harvard-GF has no text modality,
@@ -19,9 +19,6 @@ This work was done as a research project at the IT University of Copenhagen.
 The `results/` folder contains the metric and AUC files that the report's tables and figures are based on (`diversity_metrics_harvardgf_fixed.csv` and `harvardgf_aucs.csv`). It is a snapshot for checking the numbers, so the scripts do not read from it. The ranking and correlation figures are in `reports/figures/`.
 
 Rerunning the pipeline writes new files to `data/interim/` and `data/processed/`, and `python -m src.plots_harvardgf` regenerates the figures from those. Small numerical differences from the snapshot are possible on a different GPU, but the scenario rankings should match.
-
-
-
 
 ## Credit to the original work
 
@@ -38,6 +35,7 @@ Adapted files carry an "Adapted from" header, and the original licence text is
 in `THIRD_PARTY_NOTICES.md`.
 
 **Adapted from [1]** (changed to work with Harvard-GF):
+
 - metric implementations: Inception Score, FID, Vendi Score (pixel, HOG,
   Inception), metadata similarity (`src/metrics/compute_metrics.py`)
 - configuration, downsampling and bootstrap utilities
@@ -45,6 +43,7 @@ in `THIRD_PARTY_NOTICES.md`.
 - training and prediction scripts (`src/modeling/`)
 
 **New in this project:**
+
 - Harvard-GF label and metadata extraction (`src/data/dataset.py`)
 - Harvard-GF PyTorch dataset and scenarios (`src/data/harvardgf_pytorch.py`)
 - exploration of the RNFLT values, including the special values -2, -1 and 0
@@ -65,6 +64,8 @@ The MorphoMNIST and PadChest code is not included.
 ├── jobs/              <- SLURM scripts for HPC execution
 ├── notebooks/         <- exploration and normalisation experiments
 ├── reportLogs/        <- logs of weekly meetings and notes
+├── reports/figures    <- figures from run
+├── results/           <- metric and auc files from run
 ├── src/
 │   ├── config.py
 │   ├── plots_harvardgf.py  <- rank correlations and figures
@@ -122,8 +123,8 @@ python -m pip install torch torchvision \
     --index-url https://download.pytorch.org/whl/cu126
 ```
 
-
 For subsequent sessions, only run:
+
 ```bash
 module load Anaconda3
 eval "$(conda shell.bash hook)"
@@ -209,8 +210,7 @@ Random seed 1907 is fixed in the metric script, as in the original code.
 
 ## Notes on the data
 
-- The RNFLT maps contain special values: -2 (optic disc), -1 (optic rim) and
-  0. The meaning of -2 and -1 was confirmed by the dataset authors by email.
+- The RNFLT maps contain special values: -2 (optic disc), -1 (optic rim) and 0. The meaning of -2 and -1 was confirmed by the dataset authors by email.
   The meaning of 0 is undocumented. See
   `notebooks/rnflt_exploration.ipynb` and the report (Methods and Limitations).
 - Race is coded 0 (Asian), 1 (Black), 2 (White), as in the dataset
