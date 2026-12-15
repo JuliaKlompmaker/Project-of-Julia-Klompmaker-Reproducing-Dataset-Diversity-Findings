@@ -12,6 +12,12 @@ trained. The scenario ranking of each metric is then compared with the ranking
 by test AUC using Spearman's rank correlation. Harvard-GF has no text modality,
 so the two text metrics (RougeL, semantic diversity) are returned as NaN.
 
+## Results
+
+The `results/` folder contains the metric and AUC files that the report's tables and figures are based on (`diversity_metrics_harvardgf_fixed.csv` and `harvardgf_aucs.csv`). It is a snapshot for checking the numbers, so the scripts do not read from it. The ranking and correlation figures are in `reports/figures/`.
+
+Rerunning the pipeline writes new files to `data/interim/` and `data/processed/`, and `python -m src.plots_harvardgf` regenerates the figures from those. Small numerical differences from the snapshot are possible on a different GPU, but the scenario rankings should match.
+
 This work was done as a research project at the IT University of Copenhagen.
 
 
